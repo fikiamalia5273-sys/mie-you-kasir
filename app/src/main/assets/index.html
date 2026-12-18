@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mie & You Kasir</title>
+<style>
+:root{--bg:#f6f0e7;--ink:#35251c;--brown:#69452f;--gold:#c59b54;--card:#fffdf9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui}
+header{background:linear-gradient(120deg,#422d22,#765238);color:#fff;padding:22px 18px 18px;border-radius:0 0 22px 22px}
+header small{opacity:.8}h1{margin:4px 0;font-size:24px}.wrap{padding:16px;max-width:700px;margin:auto}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.card{background:var(--card);padding:15px;border-radius:16px;box-shadow:0 3px 14px #4b2d1710}
+.stat{font-size:20px;font-weight:750;color:var(--brown)}.tabs{display:flex;gap:8px;overflow:auto;margin:16px 0}
+button{border:0;border-radius:12px;padding:11px 14px;background:#eadcc9;color:var(--ink);font-weight:650}
+button.active,.primary{background:var(--brown);color:white}.item{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0}
+.item b{display:block}.muted{color:#8a7667;font-size:12px}.price{font-weight:700}
+input{width:100%;padding:12px;border:1px solid #dfd1c0;border-radius:11px;background:white;margin:6px 0 12px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.total{font-size:22px;font-weight:800}
+#notice{color:#765238;font-size:13px;min-height:20px}
+</style></head><body>
+<header><small>POINT OF SALE • OFFLINE</small><h1>Mie & You Kasir</h1><div>Kasir sederhana, transaksi lebih rapi.</div></header>
+<main class="wrap">
+<div class="stats"><div class="card"><div class="muted">Penjualan hari ini</div><div class="stat" id="sales">Rp0</div></div><div class="card"><div class="muted">Transaksi</div><div class="stat" id="count">0</div></div></div>
+<div class="tabs"><button class="active" onclick="tab('kasir',this)">Kasir</button><button onclick="tab('riwayat',this)">Riwayat</button><button onclick="tab('menu',this)">Kelola Menu</button></div>
+<section id="kasir" class="card"><h3>Menu</h3><div id="products"></div><hr><h3>Keranjang</h3><div id="cart"></div><div class="row"><div>Total</div><div class="total" id="total">Rp0</div></div><label>Uang diterima</label><input id="paid" type="number" placeholder="Nominal pembayaran"><button class="primary" style="width:100%" onclick="checkout()">Selesaikan Transaksi</button><p id="notice"></p></section>
+<section id="riwayat" class="card" hidden><h3>Riwayat Transaksi</h3><div id="history"></div></section>
+<section id="menu" class="card" hidden><h3>Tambah Menu</h3><input id="newname" placeholder="Nama produk"><input id="newprice" type="number" placeholder="Harga"><button class="primary" onclick="addProduct()">Simpan Menu</button><div id="menulist"></div></section>
+</main>
+<script>
+const rupiah=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+let products=JSON.parse(localStorage.products||'null')||[{name:'Mie Original',price:12000},{name:'Mie Pedas',price:15000},{name:'Mie You Special',price:18000},{name:'Es Teh',price:5000}];
+let cart={},history=JSON.parse(localStorage.history||'[]');
+function save(){localStorage.products=JSON.stringify(products);localStorage.history=JSON.stringify(history)}
+function render(){document.getElementById('products').innerHTML=products.map((p,i)=>'<div class="item"><div><b>'+p.name+'</b><span class="muted">'+rupiah(p.price)+'</span></div><button onclick="add('+i+')">Tambah</button></div>').join('');
+document.getElementById('cart').innerHTML=Object.keys(cart).length?Object.entries(cart).map(([i,q])=>'<div class="item"><span>'+products[i].name+' × '+q+'</span><div><button onclick="qty('+i+',-1)">−</button> <button onclick="qty('+i+',1)">+</button></div></div>').join(''):'<p class="muted">Belum ada item.</p>';
+let t=total();document.getElementById('total').textContent=rupiah(t);document.getElementById('sales').textContent=rupiah(history.filter(x=>new Date(x.date).toDateString()===new Date().toDateString()).reduce((a,x)=>a+x.total,0));document.getElementById('count').textContent=history.length;
+document.getElementById('history').innerHTML=history.slice().reverse().map(x=>'<div class="item"><div><b>'+new Date(x.date).toLocaleString('id-ID')+'</b><span class="muted">'+x.items+'</span></div><b>'+rupiah(x.total)+'</b></div>').join('')||'<p class="muted">Belum ada transaksi.</p>';
+document.getElementById('menulist').innerHTML=products.map((p,i)=>'<div class="item">'+p.name+' <b>'+rupiah(p.price)+'</b><button onclick="removeProduct('+i+')">Hapus</button></div>').join('')}
+function total(){return Object.entries(cart).reduce((s,[i,q])=>s+products[i].price*q,0)}
+function add(i){cart[i]=(cart[i]||0)+1;render()}function qty(i,n){cart[i]+=n;if(cart[i]<=0)delete cart[i];render()}
+function checkout(){let t=total(),p=Number(document.getElementById('paid').value);if(!t)return notice('Keranjang masih kosong.');if(p<t)return notice('Uang diterima kurang.');let items=Object.entries(cart).map(([i,q])=>products[i].name+' x'+q).join(', ');let x={date:new Date().toISOString(),total:t,paid:p,change:p-t,items};history.push(x);save();cart={};document.getElementById('paid').value='';render();notice('Transaksi tersimpan. Kembalian: '+rupiah(x.change));if(window.Android)Android.share('MIE & YOU KASIR\n'+items+'\nTotal: '+rupiah(t)+'\nBayar: '+rupiah(p)+'\nKembali: '+rupiah(x.change))}
+function notice(s){document.getElementById('notice').textContent=s}
+function addProduct(){let n=document.getElementById('newname').value.trim(),p=Number(document.getElementById('newprice').value);if(!n||p<=0)return;products.push({name:n,price:p});save();render();document.getElementById('newname').value='';document.getElementById('newprice').value=''}
+function removeProduct(i){products.splice(i,1);save();render()}
+function tab(id,b){document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active')}
+render();
+</script></body></html>
