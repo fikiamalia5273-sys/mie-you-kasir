@@ -7,6 +7,10 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import androidx.core.content.FileProvider;
+import android.content.ClipData;
+import java.io.File;
+import java.io.FileOutputStream;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Build;
@@ -140,8 +144,23 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType("text/plain");
                 i.putExtra(Intent.EXTRA_TEXT, text);
-                startActivity(Intent.createChooser(i, "Bagikan struk"));
+                startActivity(Intent.createChooser(i, "Bagikan"));
             });
+        }
+        @JavascriptInterface public String shareImage(String base64) {
+            try {
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                File file = new File(getCacheDir(), "mie-you-struk.png");
+                try (FileOutputStream fos = new FileOutputStream(file)) { fos.write(bytes); }
+                android.net.Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName()+".fileprovider", file);
+                Intent intent = new Intent(Intent.ACTION_SEND);
+                intent.setType("image/png");
+                intent.putExtra(Intent.EXTRA_STREAM, uri);
+                intent.setClipData(ClipData.newUri(getContentResolver(), "Struk Mie & You", uri));
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(intent, "Kirim gambar struk"));
+                return "OK";
+            } catch (Exception e) { return "GAGAL: " + e.getMessage(); }
         }
     }
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
