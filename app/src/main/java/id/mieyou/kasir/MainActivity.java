@@ -158,7 +158,7 @@ public class MainActivity extends Activity {
                 intent.putExtra(Intent.EXTRA_STREAM, uri);
                 intent.setClipData(ClipData.newUri(getContentResolver(), "Struk Mie & You", uri));
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivity(Intent.createChooser(intent, "Kirim gambar struk"));
+                runOnUiThread(() -> startActivity(Intent.createChooser(intent, "Kirim gambar struk")));
                 return "OK";
             } catch (Exception e) { return "GAGAL: " + e.getMessage(); }
         }
