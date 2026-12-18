@@ -68,28 +68,30 @@ function editProduct(i){let n=prompt('Nama menu:',products[i].name);if(n===null)
 function removeProduct(i){if(!confirm('Hapus menu '+products[i].name+'?'))return;products.splice(i,1);save();render()}
 function addStock(){let n=document.getElementById('stockname').value.trim(),q=Number(document.getElementById('stockqty').value);if(!n||!Number.isFinite(q)||q<0)return alert('Nama bahan dan jumlah stok harus benar.');let i=stocks.findIndex(x=>x.name.toLowerCase()===n.toLowerCase());if(i>=0)stocks[i].qty=q;else stocks.push({name:n,qty:q});save();render();document.getElementById('stockname').value='';document.getElementById('stockqty').value=''}
 function backupData(){let data=JSON.stringify({app:'Mie & You Kasir',version:1,products,history,stocks},null,2);if(window.Android)Android.share(data);else alert(data)}
-const RECEIPT_LOGO="data:image/png;base64,__LOGO__";
 function renderReceipt(x){
- let c=document.getElementById('receiptCanvas'),ctx=c.getContext('2d'),items=x.detail||[];
+ const c=document.getElementById('receiptCanvas'),ctx=c.getContext('2d'),items=x.detail||[];
  c.width=384;c.height=420+items.length*52;
- ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#24170f';ctx.textAlign='center';
- const draw=()=>{
-   ctx.drawImage(logoImg,137,8,110,110);
-   ctx.font='bold 12px Arial';ctx.fillText('MIE AYAM',192,137);
-   ctx.font='12px Arial';ctx.fillText('Terima kasih sudah berkunjung',192,157);
-   ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(18,174);ctx.lineTo(366,174);ctx.stroke();ctx.setLineDash([]);
-   ctx.textAlign='left';ctx.font='12px Arial';ctx.fillText('Tanggal: '+new Date(x.date).toLocaleString('id-ID'),18,198);
-   ctx.fillText('Pembayaran: '+(x.method==='QRIS'?'QRIS':'CASH'),18,219);
-   let y=252;ctx.font='bold 12px Arial';ctx.fillText('PESANAN',18,y);ctx.textAlign='right';ctx.fillText('JUMLAH',366,y);ctx.textAlign='left';
-   for(const it of items){y+=27;ctx.font='12px Arial';ctx.fillText(it.name.slice(0,28),18,y);ctx.textAlign='right';ctx.fillText(it.qty+' x '+rupiah(it.price),366,y);y+=18;ctx.fillText(rupiah(it.subtotal),366,y);ctx.textAlign='left'}
-   y+=18;ctx.beginPath();ctx.moveTo(18,y);ctx.lineTo(366,y);ctx.stroke();y+=28;ctx.font='bold 16px Arial';ctx.fillText('TOTAL',18,y);ctx.textAlign='right';ctx.fillText(rupiah(x.total),366,y);ctx.textAlign='left';ctx.font='12px Arial';y+=24;
-   if(x.method==='CASH'){ctx.fillText('Uang diterima',18,y);ctx.textAlign='right';ctx.fillText(rupiah(x.paid),366,y);ctx.textAlign='left';y+=22;ctx.fillText('Kembalian',18,y);ctx.textAlign='right';ctx.fillText(rupiah(x.change),366,y);ctx.textAlign='left';y+=24}
-   ctx.textAlign='center';ctx.font='italic 13px Arial';ctx.fillText('Selamat menikmati!',192,y+20);ctx.font='10px Arial';ctx.fillText('Mie Lezat, Bikin Hari Lebih Nikmat',192,y+40);
- };
- const logoImg=new Image();logoImg.onload=draw;logoImg.onerror=()=>{ctx.textAlign='center';ctx.font='bold 26px Georgia';ctx.fillText('Mie & You',192,80);drawWithoutLogo()};
- logoImg.src=RECEIPT_LOGO;
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#24170f';
+ // Draw a compact Mie & You brand mark directly on canvas; no external image loading.
+ ctx.save();ctx.translate(192,0);ctx.strokeStyle='#b77a20';ctx.fillStyle='#5a2a10';ctx.lineWidth=4;
+ ctx.beginPath();ctx.moveTo(-52,62);ctx.quadraticCurveTo(0,102,52,62);ctx.stroke();
+ ctx.beginPath();ctx.ellipse(0,61,49,14,0,0,Math.PI);ctx.fill();
+ ctx.strokeStyle='#d99a2c';ctx.lineWidth=3;
+ for(let i=-30;i<=30;i+=15){ctx.beginPath();ctx.moveTo(i,52);ctx.quadraticCurveTo(i-6,35,i+3,28);ctx.stroke()}
+ ctx.strokeStyle='#5a2a10';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(20,25);ctx.lineTo(65,4);ctx.moveTo(25,31);ctx.lineTo(70,10);ctx.stroke();
+ ctx.restore();
+ ctx.textAlign='center';ctx.fillStyle='#54250f';ctx.font='bold 30px Georgia';ctx.fillText('Mie & You',192,125);
+ ctx.fillStyle='#b77a20';ctx.font='bold 12px Arial';ctx.fillText('M I E   A Y A M',192,147);
+ ctx.fillStyle='#24170f';ctx.font='12px Arial';ctx.fillText('Terima kasih sudah berkunjung',192,169);
+ ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(18,185);ctx.lineTo(366,185);ctx.stroke();ctx.setLineDash([]);
+ ctx.textAlign='left';ctx.font='12px Arial';ctx.fillText('Tanggal: '+new Date(x.date).toLocaleString('id-ID'),18,209);
+ ctx.fillText('Pembayaran: '+(x.method==='QRIS'?'QRIS':'CASH'),18,230);
+ let y=263;ctx.font='bold 12px Arial';ctx.fillText('PESANAN',18,y);ctx.textAlign='right';ctx.fillText('JUMLAH',366,y);ctx.textAlign='left';
+ for(const it of items){y+=27;ctx.font='12px Arial';ctx.fillText(String(it.name).slice(0,28),18,y);ctx.textAlign='right';ctx.fillText(it.qty+' x '+rupiah(it.price),366,y);y+=18;ctx.fillText(rupiah(it.subtotal),366,y);ctx.textAlign='left'}
+ y+=18;ctx.beginPath();ctx.moveTo(18,y);ctx.lineTo(366,y);ctx.stroke();y+=28;ctx.font='bold 16px Arial';ctx.fillText('TOTAL',18,y);ctx.textAlign='right';ctx.fillText(rupiah(x.total),366,y);ctx.textAlign='left';ctx.font='12px Arial';y+=24;
+ if(x.method==='CASH'){ctx.fillText('Uang diterima',18,y);ctx.textAlign='right';ctx.fillText(rupiah(x.paid),366,y);ctx.textAlign='left';y+=22;ctx.fillText('Kembalian',18,y);ctx.textAlign='right';ctx.fillText(rupiah(x.change),366,y);ctx.textAlign='left';y+=24}
+ ctx.textAlign='center';ctx.font='italic 13px Arial';ctx.fillText('Selamat menikmati!',192,y+20);ctx.font='10px Arial';ctx.fillText('Mie Lezat, Bikin Hari Lebih Nikmat',192,y+40);
 }
-function drawWithoutLogo(){/* fallback logo text remains visible */}
 function shareReceiptImage(){let c=document.getElementById('receiptCanvas');if(!c||!c.width)return notice('Belum ada struk.');let data=c.toDataURL('image/png').split(',')[1];let r=Android.shareImage(data);if(r!=='OK')notice('Gagal membagikan gambar: '+r)}
 
 function printLastImage(){let c=document.getElementById('receiptCanvas'),address=document.getElementById('printer').value;if(!address)return notice('Pilih printer Bluetooth dahulu.');let data=c.toDataURL('image/png').split(',')[1];let result=Android.printImage(address,data,c.width,c.height);notice(result==='OK'?'Struk gambar dikirim ke printer.':'Cetak gagal: '+result)}
